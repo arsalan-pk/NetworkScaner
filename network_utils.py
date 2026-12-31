@@ -32,30 +32,49 @@ def _get_windows_network_info():
         current_adapter = None
         adapters = []
 
-        for line in lines:
-            line = line.strip()
-            if line and not line.startswith(' '):
-                current_adapter = {'name': line, 'ip': None, 'subnet': None}
+        for raw_line in lines:
+            # An adapter header starts at the left margin; its detail lines are
+            # indented. Check indentation on the raw line BEFORE stripping it.
+            if raw_line and not raw_line[0].isspace():
+                current_adapter = {'name': raw_line.strip(), 'ip': None, 'subnet': None}
                 adapters.append(current_adapter)
-            elif current_adapter and 'IPv4 Address' in line:
-                ip_match = re.search(r'IPv4 Address[\.]*:\s*(\d+\.\d+\.\d+\.\d+)', line)
+                continue
+
+            if current_adapter is None:
+                continue
+
+            line = raw_line.strip()
+            if 'IPv4 Address' in line:
+                ip_match = re.search(r'IPv4 Address[\. ]*:\s*(\d+\.\d+\.\d+\.\d+)', line)
                 if ip_match:
                     current_adapter['ip'] = ip_match.group(1)
-            elif current_adapter and 'Subnet Mask' in line:
-                subnet_match = re.search(r'Subnet Mask[\.]*:\s*(\d+\.\d+\.\d+\.\d+)', line)
+            elif 'Subnet Mask' in line:
+                subnet_match = re.search(r'Subnet Mask[\. ]*:\s*(\d+\.\d+\.\d+\.\d+)', line)
                 if subnet_match:
                     current_adapter['subnet'] = subnet_match.group(1)
 
-        for adapter in adapters:
-            if (adapter['ip'] and adapter['subnet'] and
-                    not adapter['ip'].startswith('127.') and
-                    not adapter['ip'].startswith('169.254.') and
-                    not adapter['ip'].startswith('0.')):
-                prefix_length = subnet_to_prefix_length(adapter['subnet'])
-                network_cidr = f"{adapter['ip']}/{prefix_length}"
-                return adapter['ip'], adapter['subnet'], network_cidr
+        # Keep only adapters with a usable IPv4 address and subnet
+        valid = [a for a in adapters if a['ip'] and a['subnet']
+                 and not a['ip'].startswith('127.')
+                 and not a['ip'].startswith('169.254.')
+                 and not a['ip'].startswith('0.')]
 
-        raise Exception("No suitable network interface found")
+        if not valid:
+            raise Exception("No suitable network interface found")
+
+        # Prefer a real home/office LAN (192.168.x, then 10.x) over virtual
+        # adapters such as WSL / Hyper-V / Docker (often in the 172.x range).
+        def _rank(a):
+            if a['ip'].startswith('192.168.'):
+                return 0
+            if a['ip'].startswith('10.'):
+                return 1
+            return 2
+
+        adapter = sorted(valid, key=_rank)[0]
+        prefix_length = subnet_to_prefix_length(adapter['subnet'])
+        network_cidr = f"{adapter['ip']}/{prefix_length}"
+        return adapter['ip'], adapter['subnet'], network_cidr
 
     except subprocess.TimeoutExpired:
         raise Exception("Timeout while executing 'ipconfig' command")

@@ -47,22 +47,22 @@ class ScannerCore:
             # Determine Nmap arguments based on selected profile
             args = scan_profiles.get_scan_args(profile)
 
-            # Check if sudo is needed for OS detection
+            # Check if elevated privileges are needed for OS detection
+            import os
             if scan_profiles.needs_sudo(profile):
-                self.log_callback(f"[*] Running command: sudo nmap {args} {target}")
-                # Try to run with sudo first
-                try:
-                    import os
-                    if os.name == 'nt':  # Windows
-                        self.log_callback("[*] Note: On Windows, run as Administrator for OS detection")
-                        self.scanner.scan(hosts=target, arguments=args)
-                    else:  # Linux/Unix
+                if os.name == 'nt':  # Windows (no sudo; use Administrator instead)
+                    self.log_callback(f"[*] Running command: nmap {args} {target}")
+                    self.log_callback("[*] Note: On Windows, run as Administrator for OS detection")
+                    self.scanner.scan(hosts=target, arguments=args)
+                else:  # Linux/Unix
+                    self.log_callback(f"[*] Running command: sudo nmap {args} {target}")
+                    try:
                         # Use sudo by modifying nmap command execution
                         self._run_with_sudo(target, args)
                         return
-                except Exception as sudo_error:
-                    self.log_callback(f"[!] Sudo failed, trying without sudo: {sudo_error}")
-                    self.scanner.scan(hosts=target, arguments=args)
+                    except Exception as sudo_error:
+                        self.log_callback(f"[!] Sudo failed, trying without sudo: {sudo_error}")
+                        self.scanner.scan(hosts=target, arguments=args)
             else:
                 self.log_callback(f"[*] Running command: nmap {args} {target}")
                 self.scanner.scan(hosts=target, arguments=args)
