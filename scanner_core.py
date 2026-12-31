@@ -3,6 +3,8 @@ import threading
 from datetime import datetime
 from tkinter import messagebox
 
+import scan_profiles
+
 
 class ScannerCore:
     """Handles the core network scanning functionality."""
@@ -43,10 +45,10 @@ class ScannerCore:
         """Execute the actual network scan."""
         try:
             # Determine Nmap arguments based on selected profile
-            args = self._get_scan_args(profile)
-            
+            args = scan_profiles.get_scan_args(profile)
+
             # Check if sudo is needed for OS detection
-            if self._needs_sudo(profile):
+            if scan_profiles.needs_sudo(profile):
                 self.log_callback(f"[*] Running command: sudo nmap {args} {target}")
                 # Try to run with sudo first
                 try:
@@ -76,19 +78,6 @@ class ScannerCore:
         except Exception as e:
             self.log_callback(f"\n[!] Error during scan: {str(e)}")
             scan_finished_callback(False, [])
-    
-    def _get_scan_args(self, profile):
-        """Get nmap arguments based on scan profile."""
-        if "Intense" in profile:
-            return "-A -T4"  # -A enables OS detection, version detection, script scanning, traceroute
-        elif "Quick" in profile:
-            return "-T4 -F"  # Fast scan (fewer ports)
-        elif "Ping" in profile or "Network Discovery" in profile:
-            return "-sn -n"  # Ping scan only, no DNS resolution
-        elif "Comprehensive" in profile:
-            return "-A -T4 -p-"  # Scan all ports with OS detection
-        else:
-            return "-A -T4"  # Default to intense scan
     
     def _process_scan_results(self):
         """Process and display scan results."""
@@ -134,12 +123,6 @@ class ScannerCore:
     def is_scan_running(self):
         """Check if a scan is currently running."""
         return self.is_scanning
-    
-    def _needs_sudo(self, profile):
-        """Check if sudo is needed for the scan profile."""
-        # Sudo is needed for OS detection and intensive scans
-        sudo_profiles = ["Intense", "Comprehensive", "Quick"]
-        return any(profile_name in profile for profile_name in sudo_profiles)
     
     def _run_with_sudo(self, target, args):
         """Run nmap with sudo privileges."""

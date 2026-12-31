@@ -1,9 +1,8 @@
 import tkinter as tk
 from tkinter import ttk, Canvas
-import math
 import threading
-import subprocess
-import re
+import network_utils
+from radar_animation import draw_radar
 from scanner_core import ScannerCore
 from network_discovery_report_generator import NetworkDiscoveryReportGenerator
 
@@ -145,234 +144,15 @@ class NetworkDiscoveryScreen:
             self.text_output.delete(1.0, tk.END)
     
     def animate_loading(self):
-        """Animate realistic radar scanner."""
+        """Animate the radar scanner, one frame at a time."""
         if not self.is_loading:
             return
-        
-        # Clear canvas
-        self.canvas.delete("all")
-        
-        # Radar parameters
-        center_x, center_y = 125, 125
-        radius = 100
-        
-        # Draw radar circles (concentric circles)
-        for i in range(1, 5):
-            r = radius * (i / 4)
-            self.canvas.create_oval(
-                center_x - r, center_y - r,
-                center_x + r, center_y + r,
-                outline="#1a472a", width=1
-            )
-        
-        # Draw radar cross lines
-        # Horizontal line
-        self.canvas.create_line(
-            center_x - radius, center_y,
-            center_x + radius, center_y,
-            fill="#1a472a", width=1
-        )
-        # Vertical line
-        self.canvas.create_line(
-            center_x, center_y - radius,
-            center_x, center_y + radius,
-            fill="#1a472a", width=1
-        )
-        # Diagonal lines
-        self.canvas.create_line(
-            center_x - radius*0.7, center_y - radius*0.7,
-            center_x + radius*0.7, center_y + radius*0.7,
-            fill="#1a472a", width=1
-        )
-        self.canvas.create_line(
-            center_x - radius*0.7, center_y + radius*0.7,
-            center_x + radius*0.7, center_y - radius*0.7,
-            fill="#1a472a", width=1
-        )
-        
-        # Draw sweeping radar line
-        sweep_angle = self.loading_angle
-        sweep_end_x = center_x + radius * math.cos(math.radians(sweep_angle))
-        sweep_end_y = center_y - radius * math.sin(math.radians(sweep_angle))
-        
-        # Main sweep line
-        self.canvas.create_line(
-            center_x, center_y,
-            sweep_end_x, sweep_end_y,
-            fill="#00ff00", width=2
-        )
-        
-        # Fade effect - draw trailing sweep lines
-        for i in range(1, 4):
-            fade_angle = sweep_angle - (i * 15)
-            fade_end_x = center_x + radius * math.cos(math.radians(fade_angle))
-            fade_end_y = center_y - radius * math.sin(math.radians(fade_angle))
-            alpha = 255 - (i * 60)
-            color = f"#{0:02x}{alpha:02x}{0:02x}" if alpha > 0 else "#001100"
-            self.canvas.create_line(
-                center_x, center_y,
-                fade_end_x, fade_end_y,
-                fill=color, width=2
-            )
-        
-        # Add random target blips
-        if self.loading_angle % 30 == 0:  # Add new blip every 30 degrees
-            import random
-            blip_angle = random.randint(0, 360)
-            blip_distance = random.randint(20, radius - 10)
-            blip_x = center_x + blip_distance * math.cos(math.radians(blip_angle))
-            blip_y = center_y - blip_distance * math.sin(math.radians(blip_angle))
-            
-            # Draw target blip
-            self.canvas.create_oval(
-                blip_x - 3, blip_y - 3,
-                blip_x + 3, blip_y + 3,
-                fill="#ff0000", outline="#ff6666"
-            )
-        
-        # Update angle for next frame
+
+        draw_radar(self.canvas, self.loading_angle)
+
+        # Advance the sweep and schedule the next frame
         self.loading_angle = (self.loading_angle + 3) % 360
-        
-        # Schedule next frame
         self.root.after(30, self.animate_loading)
-    
-        
-    def _get_local_network_info(self):
-        """Get local IP address and subnet mask using system commands."""
-        try:
-            import platform
-            system = platform.system().lower()
-            
-            if system == "windows":
-                return self._get_windows_network_info()
-            else:
-                return self._get_linux_network_info()
-                
-        except Exception as e:
-            raise Exception(f"Error getting network info: {str(e)}")
-    
-    def _get_windows_network_info(self):
-        """Get network info on Windows using ipconfig."""
-        try:
-            # Run 'ipconfig' command to get network interface information
-            result = subprocess.run(['ipconfig'], capture_output=True, text=True, timeout=10)
-            
-            if result.returncode != 0:
-                raise Exception(f"Failed to execute 'ipconfig' command: {result.stderr}")
-            
-            # Parse the output to find IPv4 addresses and subnet masks
-            lines = result.stdout.split('\n')
-            current_adapter = None
-            adapters = []
-            
-            for line in lines:
-                line = line.strip()
-                if line and not line.startswith(' '):
-                    # New adapter
-                    current_adapter = {'name': line, 'ip': None, 'subnet': None}
-                    adapters.append(current_adapter)
-                elif current_adapter and 'IPv4 Address' in line:
-                    # Extract IP address
-                    ip_match = re.search(r'IPv4 Address[\.]*:\s*(\d+\.\d+\.\d+\.\d+)', line)
-                    if ip_match:
-                        current_adapter['ip'] = ip_match.group(1)
-                elif current_adapter and 'Subnet Mask' in line:
-                    # Extract subnet mask
-                    subnet_match = re.search(r'Subnet Mask[\.]*:\s*(\d+\.\d+\.\d+\.\d+)', line)
-                    if subnet_match:
-                        current_adapter['subnet'] = subnet_match.group(1)
-            
-            # Find the first adapter with valid IP and subnet
-            for adapter in adapters:
-                if (adapter['ip'] and adapter['subnet'] and 
-                    not adapter['ip'].startswith('127.') and 
-                    not adapter['ip'].startswith('169.254.') and
-                    not adapter['ip'].startswith('0.')):
-                    
-                    # Convert subnet mask to CIDR prefix
-                    prefix_length = self._subnet_to_prefix_length(adapter['subnet'])
-                    network_cidr = f"{adapter['ip']}/{prefix_length}"
-                    return adapter['ip'], adapter['subnet'], network_cidr
-            
-            raise Exception("No suitable network interface found")
-            
-        except subprocess.TimeoutExpired:
-            raise Exception("Timeout while executing 'ipconfig' command")
-        except Exception as e:
-            raise Exception(f"Error getting Windows network info: {str(e)}")
-    
-    def _get_linux_network_info(self):
-        """Get network info on Linux using 'ip a' command."""
-        try:
-            # Run 'ip a' command to get network interface information
-            result = subprocess.run(['ip', 'a'], capture_output=True, text=True, timeout=10)
-            
-            if result.returncode != 0:
-                raise Exception(f"Failed to execute 'ip a' command: {result.stderr}")
-            
-            # Parse the output to find IPv4 addresses
-            ip_pattern = r'inet (\d+\.\d+\.\d+\.\d+)/(\d+)'
-            matches = re.findall(ip_pattern, result.stdout)
-            
-            if not matches:
-                raise Exception("No IPv4 addresses found")
-            
-            # Find the first non-loopback interface
-            for ip, prefix_length in matches:
-                if not ip.startswith('127.') and not ip.startswith('169.254.'):
-                    # Convert prefix length to subnet mask
-                    subnet_mask = self._prefix_to_subnet_mask(int(prefix_length))
-                    return ip, subnet_mask, f"{ip}/{prefix_length}"
-            
-            # If no suitable interface found, use the first one
-            if matches:
-                ip, prefix_length = matches[0]
-                subnet_mask = self._prefix_to_subnet_mask(int(prefix_length))
-                return ip, subnet_mask, f"{ip}/{prefix_length}"
-            
-            raise Exception("No suitable network interface found")
-            
-        except subprocess.TimeoutExpired:
-            raise Exception("Timeout while executing 'ip a' command")
-        except FileNotFoundError:
-            raise Exception("'ip' command not found. Please install iproute2 package")
-        except Exception as e:
-            raise Exception(f"Error getting Linux network info: {str(e)}")
-    
-    def _subnet_to_prefix_length(self, subnet_mask):
-        """Convert subnet mask to CIDR prefix length."""
-        try:
-            parts = list(map(int, subnet_mask.split('.')))
-            binary_str = ''.join(f'{part:08b}' for part in parts)
-            return binary_str.count('1')
-        except:
-            return 24  # Default to /24 if conversion fails
-    
-    def _prefix_to_subnet_mask(self, prefix_length):
-        """Convert CIDR prefix length to subnet mask."""
-        if prefix_length < 0 or prefix_length > 32:
-            return "255.255.255.255"
-        
-        mask = (0xffffffff << (32 - prefix_length)) & 0xffffffff
-        return ".".join(str((mask >> (8 * (3 - i))) & 0xff) for i in range(4))
-    
-    def _get_network_range(self, ip_with_prefix):
-        """Extract network range from IP with prefix."""
-        ip, prefix = ip_with_prefix.split('/')
-        # Convert to network address by zeroing host bits
-        ip_parts = list(map(int, ip.split('.')))
-        prefix_length = int(prefix)
-        
-        if prefix_length <= 8:
-            network = f"{ip_parts[0]}.0.0.0/{prefix_length}"
-        elif prefix_length <= 16:
-            network = f"{ip_parts[0]}.{ip_parts[1]}.0.0/{prefix_length}"
-        elif prefix_length <= 24:
-            network = f"{ip_parts[0]}.{ip_parts[1]}.{ip_parts[2]}.0/{prefix_length}"
-        else:
-            network = f"{ip}/{prefix_length}"
-        
-        return network
 
     def _perform_discovery(self):
         """Perform the actual network discovery."""
@@ -382,13 +162,13 @@ class NetworkDiscoveryScreen:
             
             # Get local network information
             self._log_message("Detecting local network configuration...")
-            local_ip, subnet_mask, network_cidr = self._get_local_network_info()
+            local_ip, subnet_mask, network_cidr = network_utils.get_local_network_info()
             self._log_message(f"Local IP: {local_ip}")
             self._log_message(f"Subnet Mask: {subnet_mask}")
             self._log_message(f"Network Range: {network_cidr}")
             
             # Get network range for scanning
-            target = self._get_network_range(network_cidr)
+            target = network_utils.get_network_range(network_cidr)
             self._log_message(f"Scanning network: {target}")
             
             # Perform network discovery scan
@@ -471,8 +251,8 @@ class NetworkDiscoveryScreen:
         """Generate HTML report from scan results using separate report generator."""
         try:
             # Get the network information that was used for scanning
-            local_ip, subnet_mask, network_cidr = self._get_local_network_info()
-            target = self._get_network_range(network_cidr)
+            local_ip, subnet_mask, network_cidr = network_utils.get_local_network_info()
+            target = network_utils.get_network_range(network_cidr)
             scanner_name = "Network Discovery Scanner"
             scan_profile = "Network Discovery (Ping Scan)"
             
