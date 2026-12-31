@@ -35,11 +35,13 @@ id_rsa.*
 credentials.json
 secrets.json
 
-# ---- Scan output / reports ----
+# ---- Scan output / reports (may contain private network details) ----
+Reports/
 *.sqlite
 *.sqlite3
 report_*.html
 *_report.html
+scan_report_*.html
 
 # ---- Editors / OS ----
 .vscode/
