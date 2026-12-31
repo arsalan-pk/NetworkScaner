@@ -1,0 +1,38 @@
+name: Pre-publication Audit
+
+# Run the repository's own audit scripts (Python and PowerShell) to catch
+# private files, secrets or personal data before they reach the public repo.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-audit:
+    name: Python audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Python audit
+        run: python scripts/public_repo_audit.py
+
+  powershell-audit:
+    name: PowerShell audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run PowerShell audit
+        shell: pwsh
+        run: ./scripts/public_repo_audit.ps1
