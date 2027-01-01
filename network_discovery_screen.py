@@ -1,5 +1,6 @@
 import tkinter as tk
 from tkinter import ttk, Canvas
+import theme
 import threading
 import network_utils
 from radar_animation import draw_radar
@@ -24,28 +25,15 @@ class NetworkDiscoveryScreen:
         """Configure the network discovery window."""
         self.root.title("Network Discovery Scanner - Developed by Arsalan Khan")
         self.root.geometry("850x700")
-        self.root.configure(bg="#2b2b2b")
+        self.root.configure(bg=theme.BG)
+        self._icon = theme.make_icon()
+        if self._icon:
+            self.root.iconphoto(True, self._icon)
     
     def _setup_styles(self):
         """Configure ttk styles for the network discovery screen."""
-        style = ttk.Style()
-        style.theme_use('clam')
-        style.configure("TFrame", background="#2b2b2b")
-        style.configure("TLabel", background="#2b2b2b", foreground="#e0e0e0")
-        style.configure("Header.TLabel", font=("Helvetica", 16, "bold"), foreground="#4a90e2")
-        
-        # Button styling
-        style.configure("Action.TButton", 
-                       font=("Helvetica", 12, "bold"), 
-                       background="#4a90e2", 
-                       foreground="white", 
-                       padding=12,
-                       borderwidth=0,
-                       focuscolor='none',
-                       relief="flat")
-        style.map('Action.TButton', 
-                 background=[('active', '#357abd'), ('pressed', '#2968a3')])
-    
+        theme.apply_theme(self.root)
+
     def _create_widgets(self):
         """Create network discovery screen widgets."""
         main_frame = ttk.Frame(self.root, padding="20")
@@ -90,9 +78,9 @@ class NetworkDiscoveryScreen:
         self.loading_label = ttk.Label(
             content_frame,
             text="Discovering Network...",
-            font=("Helvetica", 14),
+            font=(theme.FONT, 14),
             foreground="#4a90e2",
-            background="#2b2b2b"
+            background=theme.BG
         )
         self.loading_label.pack(pady=(0, 20))
 
@@ -105,10 +93,10 @@ class NetworkDiscoveryScreen:
             self.log_frame, 
             height=12, 
             width=80, 
-            bg="#1e1e1e", 
-            fg="#00ff00", 
+            bg=theme.LOG_BG, 
+            fg=theme.LOG_FG, 
             font=("Consolas", 10),
-            insertbackground="#00ff00"
+            insertbackground=theme.LOG_FG
         )
         self.text_output.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
         
@@ -218,9 +206,9 @@ class NetworkDiscoveryScreen:
         results_label = ttk.Label(
             self.results_frame,
             text="🎉  Scan Complete!",
-            font=("Helvetica", 16, "bold"),
+            font=(theme.FONT, 16, "bold"),
             foreground="#27ae60",
-            background="#2b2b2b"
+            background=theme.BG
         )
         results_label.pack(pady=10)
         
@@ -241,9 +229,9 @@ class NetworkDiscoveryScreen:
         error_label = ttk.Label(
             self.results_frame,
             text=f"❌  Scan Failed: {error_message}",
-            font=("Helvetica", 12),
+            font=(theme.FONT, 12),
             foreground="#e74c3c",
-            background="#2b2b2b"
+            background=theme.BG
         )
         error_label.pack(pady=20)
     

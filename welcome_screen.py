@@ -1,5 +1,6 @@
 import tkinter as tk
 from tkinter import ttk
+import theme
 from ui import NetworkScannerUI
 from scanner_core import ScannerCore
 from report_generator import ReportGenerator
@@ -20,41 +21,15 @@ class WelcomeScreen:
         """Configure the welcome window."""
         self.root.title("Network Scanner - Welcome")
         self.root.geometry("600x500")
-        self.root.configure(bg="#2b2b2b")
+        self.root.configure(bg=theme.BG)
         self.root.resizable(False, False)
-    
+        self._icon = theme.make_icon()
+        if self._icon:
+            self.root.iconphoto(True, self._icon)
+
     def _setup_styles(self):
-        """Configure ttk styles for the welcome screen."""
-        style = ttk.Style()
-        style.theme_use('clam')
-        style.configure("TFrame", background="#2b2b2b")
-        style.configure("TLabel", background="#2b2b2b", foreground="#e0e0e0")
-        
-        # Welcome button styling
-        style.configure("Welcome.TButton", 
-                       font=("Helvetica", 14, "bold"), 
-                       background="#4a90e2", 
-                       foreground="white", 
-                       padding=15,
-                       borderwidth=0,
-                       focuscolor='none',
-                       relief="flat",
-                       width=25)
-        style.map('Welcome.TButton', 
-                 background=[('active', '#357abd'), ('pressed', '#2968a3')],
-                 relief=[('pressed', 'flat'), ('!pressed', 'flat')])
-        
-        # Title styling
-        style.configure("Title.TLabel", 
-                       font=("Helvetica", 24, "bold"), 
-                       foreground="#4a90e2",
-                       background="#2b2b2b")
-        
-        # Subtitle styling
-        style.configure("Subtitle.TLabel", 
-                       font=("Helvetica", 12), 
-                       foreground="#e0e0e0",
-                       background="#2b2b2b")
+        """Apply the shared theme (colours, fonts, button/label styles)."""
+        theme.apply_theme(self.root)
     
     def _create_widgets(self):
         """Create welcome screen widgets."""
@@ -81,9 +56,9 @@ class WelcomeScreen:
         desc_label = ttk.Label(
             main_frame, 
             text="Choose your scanning option:",
-            font=("Helvetica", 14),
-            foreground="#e0e0e0",
-            background="#2b2b2b"
+            font=(theme.FONT, 14),
+            foreground=theme.TEXT,
+            background=theme.BG
         )
         desc_label.pack(pady=(0, 40))
 
@@ -113,9 +88,9 @@ class WelcomeScreen:
         footer_label = ttk.Label(
             main_frame,
             text="Select an option to begin scanning",
-            font=("Helvetica", 10),
-            foreground="#888888",
-            background="#2b2b2b"
+            font=(theme.FONT, 10),
+            foreground=theme.TEXT_MUTED,
+            background=theme.BG
         )
         footer_label.pack(side=tk.BOTTOM, pady=20)
     

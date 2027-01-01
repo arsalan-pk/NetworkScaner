@@ -1,5 +1,6 @@
 import tkinter as tk
 from tkinter import ttk, scrolledtext, messagebox
+import theme
 
 
 class NetworkScannerUI:
@@ -34,54 +35,16 @@ class NetworkScannerUI:
         
         self.root.title(title)
         self.root.geometry("850x700")
-        self.root.configure(bg="#2b2b2b")
+        self.root.configure(bg=theme.BG)
+        self._icon = theme.make_icon()
+        if self._icon:
+            self.root.iconphoto(True, self._icon)
         self.default_target = default_target
     
     def _setup_styles(self):
         """Configure ttk styles for the application."""
-        style = ttk.Style()
-        style.theme_use('clam')
-        style.configure("TFrame", background="#2b2b2b")
-        style.configure("TLabel", background="#2b2b2b", foreground="#e0e0e0", font=("Helvetica", 11))
-        style.configure("Header.TLabel", font=("Helvetica", 16, "bold"), foreground="#4a90e2")
-        
-        # Enhanced button styling
-        style.configure("TButton", 
-                       font=("Helvetica", 11, "bold"), 
-                       background="#4a90e2", 
-                       foreground="white", 
-                       padding=10,
-                       borderwidth=0,
-                       focuscolor='none',
-                       relief="flat")
-        style.map('TButton', 
-                 background=[('active', '#357abd'), ('pressed', '#2968a3')],
-                 relief=[('pressed', 'flat'), ('!pressed', 'flat')])
-        
-        # Enhanced entry styling
-        style.configure("TEntry", 
-                       fieldbackground="#3c3f41", 
-                       foreground="#ffffff",
-                       borderwidth=1,
-                       relief="solid",
-                       padding=8,
-                       insertcolor="#ffffff")
-        style.map("TEntry", 
-                 focuscolor=[('focus', 'none')],
-                 bordercolor=[('focus', '#4a90e2')])
-        
-        # Enhanced combobox styling
-        style.configure("TCombobox", 
-                       fieldbackground="#3c3f41", 
-                       foreground="#ffffff",
-                       borderwidth=1,
-                       relief="solid",
-                       padding=8,
-                       arrowcolor="#e0e0e0")
-        style.map("TCombobox", 
-                 focuscolor=[('focus', 'none')],
-                 bordercolor=[('focus', '#4a90e2')])
-    
+        theme.apply_theme(self.root)
+
     def _create_widgets(self):
         """Create all UI widgets."""
         main_frame = ttk.Frame(self.root, padding="20")
@@ -123,9 +86,9 @@ class NetworkScannerUI:
         inner_frame.pack(fill=tk.BOTH, expand=True)
 
         # Scanner Name Input
-        ttk.Label(inner_frame, text="Scanner Name:", font=("Helvetica", 10, "bold")).grid(
+        ttk.Label(inner_frame, text="Scanner Name:", font=(theme.FONT, 10, "bold")).grid(
             row=0, column=0, sticky=tk.W, pady=(8, 8), padx=(0, 15))
-        self.entry_name = ttk.Entry(inner_frame, width=35, font=("Helvetica", 10))
+        self.entry_name = ttk.Entry(inner_frame, width=35, font=(theme.FONT, 10))
         self.entry_name.grid(row=0, column=1, pady=(8, 8), padx=(0, 10), sticky=tk.W)
         self.entry_name.insert(0, "Anonymous")
 
@@ -135,14 +98,14 @@ class NetworkScannerUI:
         else:
             target_label = "Target IP/Domain:"
         
-        ttk.Label(inner_frame, text=target_label, font=("Helvetica", 10, "bold")).grid(
+        ttk.Label(inner_frame, text=target_label, font=(theme.FONT, 10, "bold")).grid(
             row=1, column=0, sticky=tk.W, pady=(8, 8), padx=(0, 15))
-        self.entry_target = ttk.Entry(inner_frame, width=35, font=("Helvetica", 10))
+        self.entry_target = ttk.Entry(inner_frame, width=35, font=(theme.FONT, 10))
         self.entry_target.grid(row=1, column=1, pady=(8, 8), padx=(0, 10), sticky=tk.W)
         self.entry_target.insert(0, self.default_target)
 
         # Scan Type Selection
-        ttk.Label(inner_frame, text="Scan Profile:", font=("Helvetica", 10, "bold")).grid(
+        ttk.Label(inner_frame, text="Scan Profile:", font=(theme.FONT, 10, "bold")).grid(
             row=2, column=0, sticky=tk.W, pady=(8, 8), padx=(0, 15))
         
         # Different scan profiles for different modes
@@ -159,7 +122,7 @@ class NetworkScannerUI:
                 "Ping Scan (Host Discovery)"
             ]
         
-        self.combo_profile = ttk.Combobox(inner_frame, values=scan_profiles, width=42, state="readonly", font=("Helvetica", 10))
+        self.combo_profile = ttk.Combobox(inner_frame, values=scan_profiles, width=42, state="readonly", font=(theme.FONT, 10))
         self.combo_profile.current(0)
         self.combo_profile.grid(row=2, column=1, pady=(8, 8), padx=(0, 10), sticky=tk.W)
 
@@ -191,7 +154,7 @@ class NetworkScannerUI:
 
         # Output Text Area
         ttk.Label(main_frame, text="Scan Logs:").pack(anchor=tk.W, pady=(10, 5))
-        self.text_output = scrolledtext.ScrolledText(main_frame, height=15, bg="#1e1e1e", fg="#00ff00", font=("Consolas", 10))
+        self.text_output = scrolledtext.ScrolledText(main_frame, height=15, bg=theme.LOG_BG, fg=theme.LOG_FG, font=("Consolas", 10))
         self.text_output.pack(fill=tk.BOTH, expand=True)
     
     def get_scan_inputs(self):
